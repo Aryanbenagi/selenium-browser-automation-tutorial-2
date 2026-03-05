@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeleniumOS — Browser Automation Tutorial</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070a0f;
+  --bg2: #0c1018;
+  --surface: #111520;
+  --surface2: #171d2e;
+  --surface3: #1e2640;
+  --border: #1e2a45;
+  --border2: #2a3a5e;
+  --green: #00ff88;
+  --green-dim: #00cc6a;
+  --blue: #38bdf8;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --muted2: #94a3b8;
+  --nav-w: 270px;
+  --glow: 0 0 20px rgba(0,255,136,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ANIMATED BG */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: 
+    radial-gradient(ellipse 600px 400px at 20% 20%, rgba(0,255,136,0.03) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 300px at 80% 80%, rgba(56,189,248,0.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* SIDEBAR */
+nav {
+  width: var(--nav-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+nav::-webkit-scrollbar { width: 4px; }
+nav::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.nav-top {
+  padding: 20px 16px 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(0,255,136,0.05), rgba(56,189,248,0.03));
+}
+
+.nav-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--green), #00b8ff);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.nav-title { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.2; }
+.nav-sub { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+/* PROGRESS RING */
+.progress-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.progress-ring-wrap svg { flex-shrink: 0; }
+
+.ring-track { fill: none; stroke: var(--border2); stroke-width: 3; }
+.ring-fill {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 88;
+  stroke-dashoffset: 88;
+  transform: rotate(-90deg);
+  transform-origin: 15px 15px;
+  transition: stroke-dashoffset 0.6s ease;
+  filter: drop-shadow(0 0 4px rgba(0,255,136,0.5));
+}
+
+.ring-label { font-size: 12px; }
+.ring-label .pct { font-weight: 700; color: var(--green); font-family: 'JetBrains Mono', monospace; font-size: 14px; }
+.ring-label .lbl { color: var(--muted); font-size: 11px; display: block; }
+
+/* NAV ITEMS */
+.nav-section {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 14px 16px 4px;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  color: var(--muted2);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 400;
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+  position: relative;
+}
+
+nav a:hover { color: var(--text); background: var(--surface2); border-left-color: var(--border2); }
+nav a.active { color: #fff; background: rgba(0,255,136,0.06); border-left-color: var(--green); font-weight: 600; }
+nav a.active .nav-num { color: var(--green); }
+
+.nav-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  min-width: 18px;
+}
+
+.nav-badge {
+  margin-left: auto;
+  width: 16px; height: 16px;
+  background: var(--green);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: #000;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.nav-badge.done { opacity: 1; }
+
+/* AI ASSISTANT BTN */
+.ai-toggle {
+  margin: 12px 16px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(167,139,250,0.15), rgba(56,189,248,0.1));
+  border: 1px solid rgba(167,139,250,0.3);
+  border-radius: 8px;
+  color: var(--purple);
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+  width: calc(100% - 32px);
+  justify-content: center;
+}
+
+.ai-toggle:hover { background: rgba(167,139,250,0.2); border-color: var(--purple); box-shadow: 0 0 16px rgba(167,139,250,0.2); }
+
+/* MAIN */
+main {
+  margin-left: var(--nav-w);
+  flex: 1;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.main-inner {
+  max-width: 820px;
+  padding: 44px 52px;
+}
+
+/* PAGES */
+.page { display: none; }
+.page.active {
+  display: block;
+  animation: pageIn 0.35s cubic-bezier(0.22,1,0.36,1);
+}
+
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* PAGE HEADER */
+.page-header {
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.chapter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--green);
+  background: rgba(0,255,136,0.08);
+  border: 1px solid rgba(0,255,136,0.2);
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+.chapter-tag::before { content: '▶'; font-size: 8px; }
+
+.page-header h2 {
+  font-size: 34px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.page-header h2 span { color: var(--green); }
+
+.page-header p {
+  color: var(--muted2);
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 300;
+}
+
+/* KEYBOARD HINT */
+.kb-hint {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  z-index: 50;
+}
+
+.kb-hint kbd {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text);
+}
+
+/* CONTENT TYPOGRAPHY */
+h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 36px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h3::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 20px;
+  background: var(--green);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+h4 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin: 24px 0 8px;
+}
+
+p { color: #a8b6c9; margin-bottom: 16px; line-height: 1.75; }
+
+ul, ol { margin: 8px 0 18px 18px; }
+li { color: #a8b6c9; margin-bottom: 8px; font-size: 14px; }
+li strong { color: var(--text); }
+
+/* CODE BLOCK */
+.code-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 16px 0 24px;
+  overflow: hidden;
+  position: relative;
+}
+
+.code-block::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--green), transparent 60%);
+  opacity: 0.6;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+}
+
+.file-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted2);
+}
+
+.file-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(0,255,136,0.6);
+}
+
+.code-actions { display: flex; gap: 6px; }
+
+.copy-btn, .run-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  transition: all 0.15s;
+  letter-spacing: 0.05em;
+}
+
+.copy-btn { background: var(--surface2); color: var(--muted2); }
+.copy-btn:hover { border-color: var(--green); color: var(--green); }
+.copy-btn.copied { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.08); }
+
+.run-btn { background: rgba(0,255,136,0.1); color: var(--green); border-color: rgba(0,255,136,0.3); }
+.run-btn:hover { background: rgba(0,255,136,0.2); box-shadow: 0 0 10px rgba(0,255,136,0.2); }
+
+pre {
+  padding: 20px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.85;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+/* SYNTAX */
+.kw { color: #c792ea; }
+.fn { color: #82aaff; }
+.str { color: #c3e88d; }
+.cm { color: #445566; font-style: italic; }
+.num { color: #f78c6c; }
+.cls { color: #ffcb6b; }
+.imp { color: #89ddff; }
+.op { color: #89ddff; }
+.dec { color: var(--green); }
+
+/* TERMINAL OUTPUT */
+.term-output {
+  background: #050810;
+  border: 1px solid var(--border);
+  border-radius: 0 0 10px 10px;
+  padding: 14px 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--green);
+  margin-top: -1px;
+  display: none;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+.term-output.show { display: block; }
+.term-output .t-line::before { content: '$ '; color: var(--muted); }
+.term-output .t-out { color: #c3e88d; margin-left: 12px; }
+.term-output .t-ok { color: var(--green); }
+
+/* CALLOUT */
+.callout {
+  display: flex;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin: 18px 0;
+  border: 1px solid;
+}
+
+.callout-warn { border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.05); }
+.callout-info { border-color: rgba(56,189,248,0.3); background: rgba(56,189,248,0.05); }
+.callout-ok { border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.04); }
+.callout-tip { border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.05); }
+
+.callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+.callout-body { flex: 1; }
+.callout-body strong { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.callout-warn .callout-body strong { color: var(--yellow); }
+.callout-info .callout-body strong { color: var(--blue); }
+.callout-ok .callout-body strong { color: var(--green); }
+.callout-tip .callout-body strong { color: var(--purple); }
+.callout-body p { color: var(--muted2); font-size: 13.5px; margin: 0; line-height: 1.6; }
+
+/* TABLE */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 13.5px;
+}
+
+th {
+  background: var(--surface2);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border2);
+}
+
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: #a8b6c9;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+td:first-child { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--blue); }
+tr:hover td { background: rgba(255,255,255,0.01); }
+tr:last-child td { border-bottom: none; }
+
+/* INLINE CODE */
+code {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  color: var(--blue);
+}
+
+/* TRY BOX */
+.try-box {
+  background: linear-gradient(135deg, rgba(0,255,136,0.04), rgba(0,200,255,0.02));
+  border: 1px solid rgba(0,255,136,0.2);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin: 20px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.try-box::after {
+  content: 'TRY IT';
+  position: absolute;
+  right: 16px; top: 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: rgba(0,255,136,0.3);
+}
+
+.try-box h4 { color: var(--green); margin: 0 0 8px; text-transform: none; font-size: 14px; letter-spacing: 0; font-weight: 700; }
+.try-box p { color: #7fa88a; font-size: 14px; margin: 0; }
+.try-box code { background: rgba(0,0,0,0.3); }
+
+/* STEPS */
+.steps { margin: 16px 0 24px; }
+.step { display: flex; gap: 16px; margin-bottom: 18px; }
+.step-num {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--green), #00b8ff);
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 13px;
+  color: #000;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-body h4 { margin: 0 0 4px; color: #fff; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+.step-body p { margin: 0; font-size: 14px; }
+
+/* NAV BUTTONS */
+.nav-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.nav-btn {
+  flex: 1;
+  padding: 13px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--muted2);
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.nav-btn:hover:not(:disabled) { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+.nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.nav-btn.primary {
+  background: linear-gradient(135deg, rgba(0,255,136,0.15), rgba(0,200,255,0.1));
+  border-color: rgba(0,255,136,0.4);
+  color: var(--green);
+}
+.nav-btn.primary:hover { background: rgba(0,255,136,0.2); box-shadow: var(--glow); }
+
+/* QUIZ */
+.quiz-wrap { background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 20px; margin: 20px 0; }
+.quiz-q { font-weight: 600; color: #fff; margin-bottom: 14px; font-size: 15px; }
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 16px;
+  margin: 6px 0;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted2);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.quiz-option::before { content: '○'; font-family: monospace; color: var(--muted); }
+.quiz-option:hover:not(:disabled) { border-color: var(--blue); color: var(--text); }
+.quiz-option.correct { border-color: var(--green); background: rgba(0,255,136,0.06); color: var(--green); }
+.quiz-option.correct::before { content: '✓'; color: var(--green); }
+.quiz-option.wrong { border-color: var(--red); background: rgba(248,113,113,0.06); color: var(--red); }
+.quiz-option.wrong::before { content: '✗'; color: var(--red); }
+.quiz-result { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+.quiz-result.show { display: block; }
+.quiz-result.pass { background: rgba(0,255,136,0.06); border: 1px solid rgba(0,255,136,0.2); color: #6ee7b7; }
+.quiz-result.fail { background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.2); color: #fca5a5; }
+
+/* CONCEPT CARD GRID */
+.card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 24px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--border2); }
+.card-icon { font-size: 22px; margin-bottom: 8px; }
+.card-title { font-weight: 700; color: var(--text); font-size: 14px; margin-bottom: 4px; }
+.card-desc { font-size: 12.5px; color: var(--muted2); line-height: 1.5; }
+
+/* CHEAT SHEET */
+.cheat-section { margin-bottom: 28px; }
+.cheat-section h3 { font-size: 15px; margin: 0 0 10px; }
+.cheat-section h3::before { height: 15px; }
+.cheat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cheat-item {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cheat-code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--blue); margin-bottom: 3px; }
+.cheat-desc { font-size: 12px; color: var(--muted2); }
+
+/* AI PANEL */
+.ai-panel {
+  position: fixed;
+  right: -440px;
+  top: 0;
+  bottom: 0;
+  width: 420px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: cheat-200;
+  transition: right 0.35s cubic-bezier(0.22,1,0.36,1);
+  z-index: 200;
+}
+
+.ai-panel.open { right: 0; }
+
+.ai-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(56,189,248,0.05));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-avatar {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--purple), var(--blue));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.ai-header-text h3 { font-size: 15px; font-weight: 700; color: #fff; margin: 0; }
+.ai-header-text h3::before { display: none; }
+.ai-header-text p { font-size: 12px; color: var(--muted); margin: 0; }
+
+.ai-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+.ai-close:hover { color: var(--text); }
+
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.ai-msg {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  max-width: 100%;
+  animation: msgIn 0.2s ease;
+}
+
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.ai-msg.user { background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.2); color: #ddd6fe; align-self: flex-end; }
+.ai-msg.bot { background: var(--surface2); border: 1px solid var(--border); color: var(--muted2); }
+.ai-msg.bot code { font-size: 11.5px; }
+.ai-msg.typing { display: flex; gap: 4px; align-items: center; padding: 14px; }
+.ai-dot { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: bounce 1.2s ease-in-out infinite; }
+.ai-dot:nth-child(2) { animation-delay: 0.2s; }
+.ai-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); background: var(--purple); } }
+
+.ai-suggestions { padding: 0 16px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-suggestion {
+  font-size: 11.5px;
+  padding: 5px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  color: var(--muted2);
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+  transition: all 0.15s;
+}
+.ai-suggestion:hover { border-color: var(--purple); color: var(--purple); }
+
+.ai-input-row {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+}
+
+.ai-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.ai-input::placeholder { color: var(--muted); }
+.ai-input:focus { border-color: var(--purple); }
+
+.ai-send {
+  background: linear-gradient(135deg, var(--purple), var(--blue));
+  border: none;
+  border-radius: 8px;
+  width: 40px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.ai-send:hover { opacity: 0.85; }
+.ai-send:disabled { opacity: 0.4; }
+
+/* HIGHLIGHT BOX */
+.highlight-box {
+  background: var(--surface2);
+  border-left: 3px solid var(--orange);
+  padding: 14px 18px;
+  border-radius: 0 8px 8px 0;
+  margin: 16px 0;
+}
+.highlight-box p { color: var(--muted2); margin: 0; font-size: 14px; }
+
+/* COMPLETION BADGE */
+.completion-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(0,255,136,0.15), rgba(0,200,255,0.1));
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  margin: 8px 0 0;
+}
+
+/* OVERLAY */
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 150;
+}
+
+.overlay.show { display: block; }
+
+/* TAG PILL */
+.tag-pill {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin: 2px;
+}
+
+.tag-green { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+.tag-blue { background: rgba(56,189,248,0.12); color: var(--blue); border: 1px solid rgba(56,189,248,0.2); }
+.tag-orange { background: rgba(251,146,60,0.12); color: var(--orange); border: 1px solid rgba(251,146,60,0.2); }
+
+/* SEARCH BAR */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 16px 14px;
+}
+
+.search-bar input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+}
+.search-bar input::placeholder { color: var(--muted); }
+.search-bar span { color: var(--muted); font-size: 14px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closeAI()"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="nav-top">
+    <div class="nav-logo-row">
+      <div class="logo-icon">🤖</div>
+      <div>
+        <div class="nav-title">SeleniumOS</div>
+        <div class="nav-sub">Python · Browser Automation</div>
+      </div>
+    </div>
+    <div class="progress-ring-wrap">
+      <svg width="30" height="30" viewBox="0 0 30 30">
+        <circle class="ring-track" cx="15" cy="15" r="14"/>
+        <circle class="ring-fill" id="ringFill" cx="15" cy="15" r="14"/>
+      </svg>
+      <div class="ring-label">
+        <div class="pct" id="pctLabel">0%</div>
+        <span class="lbl" id="chapLabel">0 / 10 chapters</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <span>🔍</span>
+    <input type="text" placeholder="Search chapters..." oninput="filterNav(this.value)">
+  </div>
+
+  <div class="nav-section">Getting Started</div>
+  <a href="#" class="active" onclick="showPage('intro',this)" data-search="introduction what is selenium"><span class="nav-num">01</span> Introduction<span class="nav-badge" id="badge-intro">✓</span></a>
+  <a href="#" onclick="showPage('setup',this)" data-search="setup install pip"><span class="nav-num">02</span> Setup & Install<span class="nav-badge" id="badge-setup">✓</span></a>
+
+  <div class="nav-section">Core Concepts</div>
+  <a href="#" onclick="showPage('browser',this)" data-search="open browser driver get"><span class="nav-num">03</span> Open a Browser<span class="nav-badge" id="badge-browser">✓</span></a>
+  <a href="#" onclick="showPage('locators',this)" data-search="find elements locators xpath css"><span class="nav-num">04</span> Find Elements<span class="nav-badge" id="badge-locators">✓</span></a>
+  <a href="#" onclick="showPage('actions',this)" data-search="click type send keys"><span class="nav-num">05</span> Click & Type<span class="nav-badge" id="badge-actions">✓</span></a>
+  <a href="#" onclick="showPage('waits',this)" data-search="waits explicit implicit sleep"><span class="nav-num">06</span> Waits<span class="nav-badge" id="badge-waits">✓</span></a>
+
+  <div class="nav-section">Practical Skills</div>
+  <a href="#" onclick="showPage('forms',this)" data-search="forms fill submit dropdown checkbox"><span class="nav-num">07</span> Fill Forms<span class="nav-badge" id="badge-forms">✓</span></a>
+  <a href="#" onclick="showPage('scroll',this)" data-search="scroll infinite scroll javascript"><span class="nav-num">08</span> Scrolling<span class="nav-badge" id="badge-scroll">✓</span></a>
+  <a href="#" onclick="showPage('tabs',this)" data-search="tabs windows multiple popup"><span class="nav-num">09</span> Tabs & Windows<span class="nav-badge" id="badge-tabs">✓</span></a>
+  <a href="#" onclick="showPage('pandas',this)" data-search="pandas scrape data csv dataframe"><span class="nav-num">10</span> Scrape → Pandas<span class="nav-badge" id="badge-pandas">✓</span></a>
+
+  <div class="nav-section">Reference</div>
+  <a href="#" onclick="showPage('errors',this)" data-search="errors debugging exceptions try catch"><span class="nav-num">11</span> Error Handling<span class="nav-badge" id="badge-errors">✓</span></a>
+  <a href="#" onclick="showPage('cheatsheet',this)" data-search="cheat sheet reference all methods"><span class="nav-num">12</span> Cheat Sheet<span class="nav-badge" id="badge-cheatsheet">✓</span></a>
+
+  <button class="ai-toggle" onclick="openAI()">✨ Ask AI Assistant</button>
+</nav>
+
+<!-- AI PANEL -->
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-header">
+    <div class="ai-avatar">✨</div>
+    <div class="ai-header-text">
+      <h3>AI Assistant</h3>
+      <p>Ask anything about Selenium & automation</p>
+    </div>
+    <button class="ai-close" onclick="closeAI()">✕</button>
+  </div>
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg bot">
+      👋 Hey! I'm your Selenium tutor. Ask me anything — from why your code isn't working to advanced techniques. I'll give you clear, Python-specific answers!
+    </div>
+  </div>
+  <div class="ai-suggestions" id="aiSuggestions">
+    <button class="ai-suggestion" onclick="sendSuggestion(this)">Why use WebDriverWait?</button>
+    <button class="ai-suggestion" onclick="sendSuggestion(this)">XPath vs CSS Selector?</button>
+    <button class="ai-suggestion" onclick="sendSuggestion(this)">How to avoid getting blocked?</button>
+    <button class="ai-suggestion" onclick="sendSuggestion(this)">Selenium vs Playwright?</button>
+  </div>
+  <div class="ai-input-row">
+    <input class="ai-input" id="aiInput" placeholder="Ask about Selenium..." onkeydown="if(event.key==='Enter')sendAI()">
+    <button class="ai-send" id="aiSend" onclick="sendAI()">↑</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main>
+<div class="main-inner">
+
+<!-- ====== PAGE: INTRO ====== -->
+<div class="page active" id="page-intro">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 01 · Introduction</div>
+    <h2>What is <span>Browser Automation?</span></h2>
+    <p>Control a real browser with Python — click, type, scroll, and scrape automatically.</p>
+  </div>
+
+  <p>Imagine having a robot that can use Chrome exactly like you do. You write the instructions in Python, and the robot executes them perfectly, every time, at machine speed. That's browser automation.</p>
+
+  <div class="card-grid">
+    <div class="card"><div class="card-icon">🔍</div><div class="card-title">Web Scraping</div><div class="card-desc">Extract data from JS-heavy sites that static scrapers can't reach</div></div>
+    <div class="card"><div class="card-icon">📝</div><div class="card-title">Form Automation</div><div class="card-desc">Auto-fill and submit forms, login pages, search filters</div></div>
+    <div class="card"><div class="card-icon">🧪</div><div class="card-title">Testing</div><div class="card-desc">Automatically test your own website like a real user</div></div>
+    <div class="card"><div class="card-icon">📊</div><div class="card-title">Report Downloads</div><div class="card-desc">Automatically download data exports from dashboards</div></div>
+  </div>
+
+  <h3>How Selenium Works</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="file-label"><span class="file-dot"></span>Architecture</span></div>
+    <pre>Your Python Code  ──▶  WebDriver  ──▶  Chrome/Firefox  ──▶  Website
+         ↑                  ↑                  ↑
+   (You write this)  (Bridge layer)    (Real browser!)</pre>
+  </div>
+
+  <h3>Selenium vs Playwright</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Selenium</th><th>Playwright</th></tr></thead>
+    <tbody>
+      <tr><td>Maturity</td><td>Battle-tested (2004)</td><td>Modern (2020)</td></tr>
+      <tr><td>Community</td><td>Massive</td><td>Growing fast</td></tr>
+      <tr><td>Speed</td><td>Good</td><td>Faster</td></tr>
+      <tr><td>Async</td><td>No</td><td>✅ Yes</td></tr>
+      <tr><td>Auto-waits</td><td>Manual</td><td>✅ Built-in</td></tr>
+      <tr><td>Start here?</td><td>✅ Yes — learn this first</td><td>After Selenium</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <strong>Your existing skills connect here!</strong>
+      <p>Your pandas skills will be extremely useful — in Chapter 10 you'll scrape a real table and load it directly into a DataFrame!</p>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" disabled>← Start</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Setup & Install →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: SETUP ====== -->
+<div class="page" id="page-setup">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 02 · Setup</div>
+    <h2>Setup & <span>Installation</span></h2>
+    <p>Get Selenium running on your machine in under 5 minutes.</p>
+  </div>
+
+  <h3>Install the Libraries</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>Terminal</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre>pip install selenium webdriver-manager</pre>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <strong>Google Chrome Required</strong>
+      <p>You must have Chrome installed. <code>webdriver-manager</code> will automatically download the matching ChromeDriver — no manual setup!</p>
+    </div>
+  </div>
+
+  <h3>Your First Script</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>first_script.py</span>
+      <div class="code-actions">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <button class="run-btn" onclick="showOutput(this)">▶ Run</button>
+      </div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium</span> <span class="kw">import</span> webdriver
+<span class="kw">from</span> <span class="imp">selenium.webdriver.chrome.service</span> <span class="kw">import</span> Service
+<span class="kw">from</span> <span class="imp">webdriver_manager.chrome</span> <span class="kw">import</span> ChromeDriverManager
+
+<span class="cm"># Launch Chrome automatically</span>
+driver = webdriver.<span class="cls">Chrome</span>(
+    service=<span class="cls">Service</span>(<span class="cls">ChromeDriverManager</span>().<span class="fn">install</span>())
+)
+
+driver.<span class="fn">get</span>(<span class="str">"https://google.com"</span>)
+<span class="fn">print</span>(<span class="str">"Title:"</span>, driver.title)
+driver.<span class="fn">quit</span>()  <span class="cm"># Always close at the end!</span></pre>
+    <div class="term-output" id="out-1">
+      <div class="t-line">python first_script.py</div>
+      <div class="t-out">✅ Found ChromeDriver 124.0</div>
+      <div class="t-out">Title: Google</div>
+      <div class="t-ok">Process finished with exit code 0</div>
+    </div>
+  </div>
+
+  <h3>Common Errors & Fixes</h3>
+  <table>
+    <thead><tr><th>Error</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>ModuleNotFoundError</td><td>Selenium not installed</td><td><code>pip install selenium</code></td></tr>
+      <tr><td>SessionNotCreatedException</td><td>Driver/Chrome version mismatch</td><td>Update Chrome to latest</td></tr>
+      <tr><td>WebDriverException</td><td>Chrome not found on system</td><td>Install Google Chrome</td></tr>
+      <tr><td>PermissionError</td><td>Driver blocked by OS</td><td>Run terminal as admin</td></tr>
+    </tbody>
+  </table>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Open a Browser →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: BROWSER ====== -->
+<div class="page" id="page-browser">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 03 · Core Concepts</div>
+    <h2>Open a <span>Browser</span></h2>
+    <p>Learn to navigate, resize, screenshot, and control the browser window.</p>
+  </div>
+
+  <h3>Navigation Methods</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>navigation.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre>driver.<span class="fn">get</span>(<span class="str">"https://wikipedia.org"</span>)   <span class="cm"># Open URL</span>
+driver.<span class="fn">back</span>()                          <span class="cm"># Go back</span>
+driver.<span class="fn">forward</span>()                       <span class="cm"># Go forward</span>
+driver.<span class="fn">refresh</span>()                       <span class="cm"># Refresh page</span>
+
+<span class="fn">print</span>(driver.title)                    <span class="cm"># Page title</span>
+<span class="fn">print</span>(driver.current_url)              <span class="cm"># Current URL</span>
+<span class="fn">print</span>(driver.page_source[:200])        <span class="cm"># Raw HTML</span></pre>
+  </div>
+
+  <h3>Window Control</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>window.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre>driver.maximize_window()               <span class="cm"># Maximize</span>
+driver.<span class="fn">set_window_size</span>(<span class="num">1920</span>, <span class="num">1080</span>)   <span class="cm"># Set size</span>
+driver.<span class="fn">save_screenshot</span>(<span class="str">"snap.png"</span>)   <span class="cm"># Screenshot</span>
+
+driver.<span class="fn">close</span>()   <span class="cm"># Close current tab only</span>
+driver.<span class="fn">quit</span>()    <span class="cm"># Close everything ← use this at the end</span></pre>
+  </div>
+
+  <h3>Headless Mode</h3>
+  <p>No visible window — perfect for servers, automation pipelines, or running in the background:</p>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>headless.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.chrome.options</span> <span class="kw">import</span> Options
+
+options = <span class="cls">Options</span>()
+options.<span class="fn">add_argument</span>(<span class="str">"--headless=new"</span>)   <span class="cm"># Invisible</span>
+options.<span class="fn">add_argument</span>(<span class="str">"--window-size=1920,1080"</span>)
+options.<span class="fn">add_argument</span>(<span class="str">"--no-sandbox"</span>)
+options.<span class="fn">add_argument</span>(<span class="str">"--disable-dev-shm-usage"</span>)
+
+driver = webdriver.<span class="cls">Chrome</span>(
+    service=<span class="cls">Service</span>(<span class="cls">ChromeDriverManager</span>().<span class="fn">install</span>()),
+    options=options
+)</pre>
+  </div>
+
+  <div class="try-box">
+    <h4>👾 Try It Yourself</h4>
+    <p>Open <strong>https://books.toscrape.com</strong> (a safe scraping practice site), take a screenshot, then navigate back. Check your folder for <code>snap.png</code>!</p>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Find Elements →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: LOCATORS ====== -->
+<div class="page" id="page-locators">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 04 · Core Concepts</div>
+    <h2>Find <span>Elements</span></h2>
+    <p>Before you can click or read anything, you need to locate it on the page.</p>
+  </div>
+
+  <h3>How to Inspect Elements</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><h4>Open Chrome DevTools</h4><p>Press <code>F12</code> or right-click any element → <strong>Inspect</strong></p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><h4>Find the HTML attributes</h4><p>Look for <code>id</code>, <code>name</code>, <code>class</code> attributes on the element you want</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><h4>Use those attributes as locators</h4><p>Copy XPath: right-click element in DevTools → Copy → <strong>Copy XPath</strong></p></div></div>
+  </div>
+
+  <h3>All 8 Locator Types</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>locators.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.common.by</span> <span class="kw">import</span> By
+
+<span class="cm"># ── Single element ──────────────────────────────────</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID,               <span class="str">"username"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.NAME,             <span class="str">"q"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.CLASS_NAME,       <span class="str">"btn-primary"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME,         <span class="str">"h1"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.LINK_TEXT,        <span class="str">"Sign In"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.PARTIAL_LINK_TEXT,<span class="str">"Sign"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.CSS_SELECTOR,    <span class="str">"input[name='q']"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.XPATH,           <span class="str">"//button[@type='submit']"</span>)
+
+<span class="cm"># ── Multiple elements (returns a list) ──────────────</span>
+links = driver.<span class="fn">find_elements</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"a"</span>)
+<span class="fn">print</span>(<span class="fn">len</span>(links), <span class="str">"links found"</span>)</pre>
+  </div>
+
+  <h3>XPath Quick Reference</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>xpath_examples.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="cm"># By attribute value</span>
+<span class="str">"//input[@type='submit']"</span>
+
+<span class="cm"># By exact text</span>
+<span class="str">"//button[text()='Login']"</span>
+
+<span class="cm"># Contains text</span>
+<span class="str">"//a[contains(text(),'Sign')]"</span>
+
+<span class="cm"># Parent → child</span>
+<span class="str">"//div[@class='card']//h2"</span>
+
+<span class="cm"># nth element (1-indexed!)</span>
+<span class="str">"(//li[@class='item'])[3]"</span></pre>
+  </div>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">🔵</span>
+    <div class="callout-body">
+      <strong>Locator Priority Guide</strong>
+      <p>Use <strong>ID</strong> first (fastest). If no ID, use <strong>CSS Selector</strong>. Use <strong>XPath</strong> for complex cases or text-matching. Avoid <strong>CLASS_NAME</strong> alone — classes are often shared.</p>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <h3>Quick Check</h3>
+  <div class="quiz-wrap" id="q1">
+    <div class="quiz-q">HTML: <code>&lt;button id="submit" class="btn btn-green"&gt;Go&lt;/button&gt;</code> — What's the best locator?</div>
+    <button class="quiz-option" onclick="checkQ(this,false,'q1','r1')">By.CLASS_NAME, "btn"</button>
+    <button class="quiz-option" onclick="checkQ(this,true,'q1','r1')">By.ID, "submit"</button>
+    <button class="quiz-option" onclick="checkQ(this,false,'q1','r1')">By.TAG_NAME, "button"</button>
+    <div class="quiz-result" id="r1"></div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Click & Type →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: ACTIONS ====== -->
+<div class="page" id="page-actions">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 05 · Core Concepts</div>
+    <h2>Click &amp; <span>Type</span></h2>
+    <p>Interact with elements — click buttons, fill inputs, read text, use keyboard shortcuts.</p>
+  </div>
+
+  <h3>The Core 3 Actions</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>actions.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.common.by</span> <span class="kw">import</span> By
+
+<span class="cm"># 1. CLICK</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"btn"</span>).<span class="fn">click</span>()
+
+<span class="cm"># 2. TYPE</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.NAME, <span class="str">"email"</span>).<span class="fn">send_keys</span>(<span class="str">"hi@mail.com"</span>)
+
+<span class="cm"># 3. READ</span>
+text = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"h1"</span>).text
+<span class="fn">print</span>(text)</pre>
+  </div>
+
+  <h3>Keyboard Keys</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>keys.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.common.keys</span> <span class="kw">import</span> Keys
+
+field = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.NAME, <span class="str">"q"</span>)
+field.<span class="fn">send_keys</span>(<span class="str">"Python automation"</span>)
+field.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.RETURN)       <span class="cm"># Press Enter</span>
+field.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.TAB)          <span class="cm"># Press Tab</span>
+field.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.ESCAPE)       <span class="cm"># Press Esc</span>
+field.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.BACK_SPACE)   <span class="cm"># Delete</span>
+
+<span class="cm"># Ctrl+A to select all text in field</span>
+field.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.CONTROL, <span class="str">"a"</span>)
+field.<span class="fn">clear</span>()  <span class="cm"># Clear the field</span></pre>
+  </div>
+
+  <h3>Read Element Properties</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>properties.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre">el = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"a"</span>)
+
+el.text                           <span class="cm"># Visible text content</span>
+el.<span class="fn">get_attribute</span>(<span class="str">"href"</span>)         <span class="cm"># href URL</span>
+el.<span class="fn">get_attribute</span>(<span class="str">"class"</span>)        <span class="cm"># CSS classes string</span>
+el.<span class="fn">get_attribute</span>(<span class="str">"value"</span>)        <span class="cm"># Input field value</span>
+el.is_displayed()                 <span class="cm"># True if visible</span>
+el.is_enabled()                   <span class="cm"># True if not disabled</span>
+el.is_selected()                  <span class="cm"># True if checkbox checked</span></pre>
+  </div>
+
+  <h3>Full Example — Google Search Automation</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>google_search.py</span>
+      <div class="code-actions">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <button class="run-btn" onclick="showOutput(this)">▶ Run</button>
+      </div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium</span> <span class="kw">import</span> webdriver
+<span class="kw">from</span> <span class="imp">selenium.webdriver.common.by</span> <span class="kw">import</span> By
+<span class="kw">from</span> <span class="imp">selenium.webdriver.common.keys</span> <span class="kw">import</span> Keys
+<span class="kw">from</span> <span class="imp">selenium.webdriver.chrome.service</span> <span class="kw">import</span> Service
+<span class="kw">from</span> <span class="imp">webdriver_manager.chrome</span> <span class="kw">import</span> ChromeDriverManager
+<span class="kw">import</span> <span class="imp">time</span>
+
+driver = webdriver.<span class="cls">Chrome</span>(service=<span class="cls">Service</span>(<span class="cls">ChromeDriverManager</span>().<span class="fn">install</span>()))
+driver.maximize_window()
+
+driver.<span class="fn">get</span>(<span class="str">"https://google.com"</span>)
+search = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.NAME, <span class="str">"q"</span>)
+search.<span class="fn">send_keys</span>(<span class="str">"selenium python tutorial"</span>)
+search.<span class="fn">send_keys</span>(<span class="cls">Keys</span>.RETURN)
+
+time.<span class="fn">sleep</span>(<span class="num">2</span>)  <span class="cm"># Wait for results</span>
+
+results = driver.<span class="fn">find_elements</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"h3"</span>)
+<span class="kw">for</span> i, r <span class="kw">in</span> <span class="fn">enumerate</span>(results[:<span class="num">5</span>], <span class="num">1</span>):
+    <span class="fn">print</span>(<span class="fn">f</span><span class="str">"{i}. {r.text}"</span>)
+
+driver.<span class="fn">quit</span>()</pre>
+    <div class="term-output" id="out-2">
+      <div class="t-line">python google_search.py</div>
+      <div class="t-out">1. Selenium with Python Tutorial - GeeksForGeeks</div>
+      <div class="t-out">2. Getting Started - Selenium Python Documentation</div>
+      <div class="t-out">3. How to Use Selenium in Python - Real Python</div>
+      <div class="t-out">4. Selenium Python Crash Course - YouTube</div>
+      <div class="t-out">5. Official Selenium Documentation</div>
+      <div class="t-ok">Process finished with exit code 0</div>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Waits →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: WAITS ====== -->
+<div class="page" id="page-waits">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 06 · Core Concepts</div>
+    <h2>Smart <span>Waits</span></h2>
+    <p>The #1 reason Selenium scripts fail — not waiting for content to load.</p>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body">
+      <strong>Modern websites load content with JavaScript</strong>
+      <p>If you try to find an element before JS renders it, Selenium throws <code>NoSuchElementException</code>. Waits solve this.</p>
+    </div>
+  </div>
+
+  <h3>Method 1 — time.sleep() (Avoid)</h3>
+  <div class="code-block">
+    <div class="code-header"><span class="file-label"><span class="file-dot"></span>bad_example.py</span></div>
+    <pre><span class="kw">import</span> <span class="imp">time</span>
+driver.<span class="fn">get</span>(<span class="str">"https://example.com"</span>)
+time.<span class="fn">sleep</span>(<span class="num">3</span>)  <span class="cm"># ❌ Wastes time AND may still fail</span></pre>
+  </div>
+
+  <h3>Method 2 — Implicit Wait (Set Once)</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>implicit_wait.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre">driver.implicitly_wait(<span class="num">10</span>)  <span class="cm"># Set ONCE — applies to all finds</span>
+<span class="cm"># Now every find_element waits up to 10s before failing</span>
+el = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"dynamic-thing"</span>)</pre>
+  </div>
+
+  <h3>Method 3 — Explicit Wait ✅ Best</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>explicit_wait.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.support.ui</span> <span class="kw">import</span> WebDriverWait
+<span class="kw">from</span> <span class="imp">selenium.webdriver.support</span> <span class="kw">import</span> expected_conditions <span class="kw">as</span> EC
+
+wait = <span class="cls">WebDriverWait</span>(driver, <span class="num">10</span>)  <span class="cm"># Max 10 seconds</span>
+
+<span class="cm"># Wait until visible</span>
+el = wait.<span class="fn">until</span>(<span class="cls">EC</span>.visibility_of_element_located((<span class="cls">By</span>.ID, <span class="str">"results"</span>)))
+
+<span class="cm"># Wait until clickable</span>
+btn = wait.<span class="fn">until</span>(<span class="cls">EC</span>.element_to_be_clickable((<span class="cls">By</span>.CSS_SELECTOR, <span class="str">".submit-btn"</span>)))
+btn.<span class="fn">click</span>()
+
+<span class="cm"># Wait for URL to change</span>
+wait.<span class="fn">until</span>(<span class="cls">EC</span>.url_contains(<span class="str">"dashboard"</span>))
+
+<span class="cm"># Wait for text to appear</span>
+wait.<span class="fn">until</span>(<span class="cls">EC</span>.text_to_be_present_in_element((<span class="cls">By</span>.ID, <span class="str">"msg"</span>), <span class="str">"Success"</span>))</pre>
+  </div>
+
+  <table>
+    <thead><tr><th>EC Method</th><th>Waits until...</th></tr></thead>
+    <tbody>
+      <tr><td>presence_of_element_located</td><td>Element exists in DOM (may be hidden)</td></tr>
+      <tr><td>visibility_of_element_located</td><td>Element is visible on screen</td></tr>
+      <tr><td>element_to_be_clickable</td><td>Visible AND can be clicked</td></tr>
+      <tr><td>text_to_be_present_in_element</td><td>Specific text appears</td></tr>
+      <tr><td>url_contains</td><td>URL changes</td></tr>
+      <tr><td>alert_is_present</td><td>Popup dialog appears</td></tr>
+      <tr><td>staleness_of</td><td>Old element is removed from DOM</td></tr>
+    </tbody>
+  </table>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Fill Forms →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: FORMS ====== -->
+<div class="page" id="page-forms">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 07 · Practical Skills</div>
+    <h2>Fill <span>Forms</span></h2>
+    <p>Automate text inputs, dropdowns, checkboxes, radio buttons, and file uploads.</p>
+  </div>
+
+  <h3>Full Form Automation Example</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>fill_form.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre><span class="kw">from</span> <span class="imp">selenium.webdriver.support.ui</span> <span class="kw">import</span> Select
+
+<span class="cm"># ── Text inputs ─────────────────────────────────────</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"firstName"</span>).<span class="fn">send_keys</span>(<span class="str">"Rahul"</span>)
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"email"</span>).<span class="fn">send_keys</span>(<span class="str">"rahul@example.com"</span>)
+
+<span class="cm"># ── Dropdown (Select element) ────────────────────────</span>
+sel = <span class="cls">Select</span>(driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"country"</span>))
+sel.<span class="fn">select_by_visible_text</span>(<span class="str">"India"</span>)   <span class="cm"># By displayed text</span>
+sel.<span class="fn">select_by_value</span>(<span class="str">"IN"</span>)             <span class="cm"># By value attribute</span>
+sel.<span class="fn">select_by_index</span>(<span class="num">2</span>)               <span class="cm"># By position</span>
+
+<span class="cm"># ── Checkbox ────────────────────────────────────────</span>
+checkbox = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"terms"</span>)
+<span class="kw">if not</span> checkbox.is_selected():
+    checkbox.<span class="fn">click</span>()
+
+<span class="cm"># ── Radio button ────────────────────────────────────</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"input[value='male']"</span>).<span class="fn">click</span>()
+
+<span class="cm"># ── File upload ─────────────────────────────────────</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"file-input"</span>).<span class="fn">send_keys</span>(<span class="str">"/path/to/file.pdf"</span>)
+
+<span class="cm"># ── Submit ──────────────────────────────────────────</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"button[type='submit']"</span>).<span class="fn">click</span>()</pre>
+  </div>
+
+  <div class="try-box">
+    <h4>👾 Practice Site</h4>
+    <p>Use <strong>https://the-internet.herokuapp.com/login</strong> · Login: <code>tomsmith</code> / <code>SuperSecretPassword!</code> — a real form built for practice!</p>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Scrolling →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: SCROLL ====== -->
+<div class="page" id="page-scroll">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 08 · Practical Skills</div>
+    <h2>Scrolling &amp; <span>JavaScript</span></h2>
+    <p>Scroll to elements, handle infinite scroll, and execute JavaScript directly.</p>
+  </div>
+
+  <h3>Basic Scrolling</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>scroll.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="cm"># Scroll to bottom of page</span>
+driver.<span class="fn">execute_script</span>(<span class="str">"window.scrollTo(0, document.body.scrollHeight);"</span>)
+
+<span class="cm"># Scroll to top</span>
+driver.<span class="fn">execute_script</span>(<span class="str">"window.scrollTo(0, 0);"</span>)
+
+<span class="cm"># Scroll by pixels</span>
+driver.<span class="fn">execute_script</span>(<span class="str">"window.scrollBy(0, 500);"</span>)  <span class="cm"># Down 500px</span>
+
+<span class="cm"># Scroll to specific element</span>
+el = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"footer"</span>)
+driver.<span class="fn">execute_script</span>(<span class="str">"arguments[0].scrollIntoView();"</span>, el)</pre>
+  </div>
+
+  <h3>Infinite Scroll (Instagram, Twitter pattern)</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>infinite_scroll.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="kw">import</span> <span class="imp">time</span>
+
+last_height = driver.<span class="fn">execute_script</span>(<span class="str">"return document.body.scrollHeight"</span>)
+
+<span class="kw">while</span> <span class="cls">True</span>:
+    <span class="cm"># Scroll to bottom</span>
+    driver.<span class="fn">execute_script</span>(<span class="str">"window.scrollTo(0, document.body.scrollHeight);"</span>)
+    time.<span class="fn">sleep</span>(<span class="num">2</span>)  <span class="cm"># Wait for new content to load</span>
+    
+    <span class="cm"># Check if new content loaded</span>
+    new_height = driver.<span class="fn">execute_script</span>(<span class="str">"return document.body.scrollHeight"</span>)
+    <span class="kw">if</span> new_height == last_height:
+        <span class="fn">print</span>(<span class="str">"Reached end of page!"</span>)
+        <span class="kw">break</span>
+    last_height = new_height</pre>
+  </div>
+
+  <h3>Execute JavaScript Directly</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>execute_js.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="cm"># Click hidden button (bypasses visibility checks!)</span>
+btn = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"hidden-btn"</span>)
+driver.<span class="fn">execute_script</span>(<span class="str">"arguments[0].click();"</span>, btn)
+
+<span class="cm"># Set value of input directly</span>
+field = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"readonly-field"</span>)
+driver.<span class="fn">execute_script</span>(<span class="str">"arguments[0].value = 'new value';"</span>, field)
+
+<span class="cm"># Get page data from JavaScript</span>
+title = driver.<span class="fn">execute_script</span>(<span class="str">"return document.title;"</span>)
+cookies = driver.<span class="fn">execute_script</span>(<span class="str">"return document.cookie;"</span>)</pre>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <strong>Pro Tip: JS Click</strong>
+      <p><code>execute_script("arguments[0].click()", el)</code> is useful when regular <code>.click()</code> fails due to overlapping elements or hidden states.</p>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Tabs & Windows →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: TABS ====== -->
+<div class="page" id="page-tabs">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 09 · Practical Skills</div>
+    <h2>Tabs &amp; <span>Windows</span></h2>
+    <p>Handle popups, switch between tabs, and manage multiple browser windows.</p>
+  </div>
+
+  <h3>Opening & Switching Tabs</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>tabs.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="cm"># Save original tab handle</span>
+original_tab = driver.current_window_handle
+
+<span class="cm"># Open a new tab via JS</span>
+driver.<span class="fn">execute_script</span>(<span class="str">"window.open('https://python.org', '_blank');"</span>)
+
+<span class="cm"># All open tabs</span>
+all_tabs = driver.window_handles
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"{len(all_tabs)} tabs open"</span>)
+
+<span class="cm"># Switch to the new tab (last one)</span>
+driver.<span class="fn">switch_to</span>.window(all_tabs[-<span class="num">1</span>])
+<span class="fn">print</span>(<span class="str">"Now on:"</span>, driver.title)
+
+<span class="cm"># Switch back to original tab</span>
+driver.<span class="fn">switch_to</span>.window(original_tab)</pre>
+  </div>
+
+  <h3>Handling Popups & Alerts</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>alerts.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="kw">from</span> <span class="imp">selenium.webdriver.support</span> <span class="kw">import</span> expected_conditions <span class="kw">as</span> EC
+
+<span class="cm"># Wait for alert to appear</span>
+wait.<span class="fn">until</span>(<span class="cls">EC</span>.alert_is_present())
+
+alert = driver.switch_to.alert
+<span class="fn">print</span>(alert.text)   <span class="cm"># Read alert message</span>
+alert.<span class="fn">accept</span>()      <span class="cm"># Click OK</span>
+<span class="cm"># alert.dismiss()  # Click Cancel</span>
+<span class="cm"># alert.send_keys("answer")  # Type in prompt</span></pre>
+  </div>
+
+  <h3>Switching to iFrames</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>iframe.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="cm"># Switch INTO an iframe</span>
+iframe = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"iframe"</span>)
+driver.switch_to.<span class="fn">frame</span>(iframe)
+
+<span class="cm"># Now you can find elements inside the iframe</span>
+driver.<span class="fn">find_element</span>(<span class="cls">By</span>.ID, <span class="str">"inside-iframe"</span>).<span class="fn">click</span>()
+
+<span class="cm"># Switch BACK to main page</span>
+driver.switch_to.default_content()</pre>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Scrape → Pandas →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: PANDAS ====== -->
+<div class="page" id="page-pandas">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 10 · Practical Skills</div>
+    <h2>Scrape Data <span>→ Pandas</span></h2>
+    <p>Connect your Selenium skills with your existing pandas knowledge!</p>
+  </div>
+
+  <div class="callout callout-ok">
+    <span class="callout-icon">🎉</span>
+    <div class="callout-body">
+      <strong>Your Pandas Skills Shine Here!</strong>
+      <p>This is where everything connects. You'll scrape a real website table and load it directly into a DataFrame — then save it as CSV.</p>
+    </div>
+  </div>
+
+  <h3>Scrape a Table → DataFrame</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>scrape_to_pandas.py</span>
+      <div class="code-actions">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        <button class="run-btn" onclick="showOutput(this)">▶ Run</button>
+      </div>
+    </div>
+    <pre"><span class="kw">import</span> <span class="imp">pandas</span> <span class="kw">as</span> pd
+<span class="kw">from</span> <span class="imp">selenium</span> <span class="kw">import</span> webdriver
+<span class="kw">from</span> <span class="imp">selenium.webdriver.common.by</span> <span class="kw">import</span> By
+<span class="kw">from</span> <span class="imp">selenium.webdriver.chrome.service</span> <span class="kw">import</span> Service
+<span class="kw">from</span> <span class="imp">webdriver_manager.chrome</span> <span class="kw">import</span> ChromeDriverManager
+
+driver = webdriver.<span class="cls">Chrome</span>(service=<span class="cls">Service</span>(<span class="cls">ChromeDriverManager</span>().<span class="fn">install</span>()))
+driver.<span class="fn">get</span>(<span class="str">"https://books.toscrape.com"</span>)
+
+books = []
+<span class="kw">while</span> <span class="cls">True</span>:
+    <span class="cm"># Get all book cards on current page</span>
+    cards = driver.<span class="fn">find_elements</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"article.product_pod"</span>)
+    
+    <span class="kw">for</span> card <span class="kw">in</span> cards:
+        title = card.<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"h3"</span>).<span class="fn">find_element</span>(<span class="cls">By</span>.TAG_NAME, <span class="str">"a"</span>).<span class="fn">get_attribute</span>(<span class="str">"title"</span>)
+        price = card.<span class="fn">find_element</span>(<span class="cls">By</span>.CLASS_NAME, <span class="str">"price_color"</span>).text
+        rating = card.<span class="fn">find_element</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"p.star-rating"</span>).<span class="fn">get_attribute</span>(<span class="str">"class"</span>).split()[<span class="num">1</span>]
+        books.<span class="fn">append</span>({<span class="str">"title"</span>: title, <span class="str">"price"</span>: price, <span class="str">"rating"</span>: rating})
+    
+    <span class="cm"># Go to next page</span>
+    <span class="kw">try</span>:
+        next_btn = driver.<span class="fn">find_element</span>(<span class="cls">By</span>.CSS_SELECTOR, <span class="str">"li.next a"</span>)
+        next_btn.<span class="fn">click</span>()
+    <span class="kw">except</span>:
+        <span class="kw">break</span>  <span class="cm"># No more pages</span>
+
+driver.<span class="fn">quit</span>()
+
+<span class="cm"># ── Pandas magic ─────────────────────────────────</span>
+df = pd.<span class="cls">DataFrame</span>(books)
+<span class="fn">print</span>(df.head())
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"\n{len(df)} books scraped!"</span>)
+
+<span class="cm"># Filter: books under £15</span>
+df[<span class="str">"price_num"</span>] = df[<span class="str">"price"</span>].<span class="fn">str</span>.<span class="fn">replace</span>(<span class="str">"£"</span>, <span class="str">""</span>).<span class="fn">astype</span>(<span class="fn">float</span>)
+cheap = df[df[<span class="str">"price_num"</span>] < <span class="num">15</span>]
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"{len(cheap)} books under £15"</span>)
+
+<span class="cm"># Save to CSV</span>
+df.<span class="fn">to_csv</span>(<span class="str">"books.csv"</span>, index=<span class="cls">False</span>)
+<span class="fn">print</span>(<span class="str">"✅ Saved to books.csv"</span>)</pre>
+    <div class="term-output" id="out-3">
+      <div class="t-line">python scrape_to_pandas.py</div>
+      <div class="t-out">   title                                price  rating</div>
+      <div class="t-out">0  A Light in the Attic                 £51.77  Three</div>
+      <div class="t-out">1  Tipping the Velvet                   £53.74  One</div>
+      <div class="t-out">2  Soumission                           £50.10  One</div>
+      <div class="t-out">3  Sharp Objects                        £47.82  Four</div>
+      <div class="t-out">4  Sapiens: A Brief History...         £54.23  Five</div>
+      <div class="t-out"></div>
+      <div class="t-out">1000 books scraped!</div>
+      <div class="t-out">305 books under £15</div>
+      <div class="t-ok">✅ Saved to books.csv</div>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Next: Error Handling →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: ERRORS ====== -->
+<div class="page" id="page-errors">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 11 · Reference</div>
+    <h2>Error <span>Handling</span></h2>
+    <p>Make your scripts bulletproof with proper exception handling and debugging.</p>
+  </div>
+
+  <h3>Common Selenium Exceptions</h3>
+  <table>
+    <thead><tr><th>Exception</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>NoSuchElementException</td><td>Element not found</td><td>Check locator, add wait</td></tr>
+      <tr><td>TimeoutException</td><td>Wait expired</td><td>Increase timeout, check selector</td></tr>
+      <tr><td>StaleElementReferenceException</td><td>Element re-rendered</td><td>Re-find the element</td></tr>
+      <tr><td>ElementClickInterceptedException</td><td>Something covers element</td><td>Scroll to it or use JS click</td></tr>
+      <tr><td>ElementNotInteractableException</td><td>Element is hidden/disabled</td><td>Wait for it to be enabled</td></tr>
+      <tr><td>WebDriverException</td><td>Driver crashed / browser closed</td><td>Restart driver, check Chrome</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Robust Script Template</h3>
+  <div class="code-block">
+    <div class="code-header">
+      <span class="file-label"><span class="file-dot"></span>robust_script.py</span>
+      <div class="code-actions"><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+    </div>
+    <pre"><span class="kw">from</span> <span class="imp">selenium.common.exceptions</span> <span class="kw">import</span> (
+    NoSuchElementException,
+    TimeoutException,
+    StaleElementReferenceException
+)
+
+<span class="kw">def</span> <span class="fn">safe_find</span>(driver, by, value, retries=<span class="num">3</span>):
+    <span class="str">"""Find element with retry on stale reference."""</span>
+    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(retries):
+        <span class="kw">try</span>:
+            <span class="kw">return</span> driver.<span class="fn">find_element</span>(by, value)
+        <span class="kw">except</span> <span class="cls">StaleElementReferenceException</span>:
+            <span class="kw">if</span> i == retries - <span class="num">1</span>: <span class="kw">raise</span>
+    
+<span class="kw">def</span> <span class="fn">run_automation</span>():
+    driver = <span class="cls">None</span>
+    <span class="kw">try</span>:
+        driver = webdriver.<span class="cls">Chrome</span>(...)
+        driver.implicitly_wait(<span class="num">10</span>)
+        
+        driver.<span class="fn">get</span>(<span class="str">"https://example.com"</span>)
+        <span class="cm"># ... your automation code ...</span>
+        
+    <span class="kw">except</span> <span class="cls">TimeoutException</span>:
+        <span class="fn">print</span>(<span class="str">"❌ Page took too long to load"</span>)
+        driver.<span class="fn">save_screenshot</span>(<span class="str">"timeout_debug.png"</span>)
+        
+    <span class="kw">except</span> <span class="cls">NoSuchElementException</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="fn">f</span><span class="str">"❌ Element not found: {e}"</span>)
+        driver.<span class="fn">save_screenshot</span>(<span class="str">"missing_element.png"</span>)
+        
+    <span class="kw">finally</span>:
+        <span class="kw">if</span> driver:
+            driver.<span class="fn">quit</span>()   <span class="cm"># Always runs, even on error!</span>
+
+<span class="fn">run_automation</span>()</pre>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">
+      <strong>Debug Tip: Screenshot on Failure</strong>
+      <p>Always call <code>driver.save_screenshot("debug.png")</code> in your except blocks. It shows exactly what the browser saw when the error happened.</p>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn primary" onclick="nextPage()">Final: Cheat Sheet →</button>
+  </div>
+</div>
+
+<!-- ====== PAGE: CHEATSHEET ====== -->
+<div class="page" id="page-cheatsheet">
+  <div class="page-header">
+    <div class="chapter-tag">Chapter 12 · Reference</div>
+    <h2>Quick <span>Cheat Sheet</span></h2>
+    <p>Everything you need in one place. Bookmark this!</p>
+  </div>
+
+  <div class="cheat-section">
+    <h3>Setup</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">pip install selenium webdriver-manager</div><div class="cheat-desc">Install packages</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver = webdriver.Chrome(service=Service(...))</div><div class="cheat-desc">Launch browser</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.implicitly_wait(10)</div><div class="cheat-desc">Global wait timeout</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.maximize_window()</div><div class="cheat-desc">Maximize window</div></div>
+    </div>
+  </div>
+
+  <div class="cheat-section">
+    <h3>Navigation</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">driver.get("url")</div><div class="cheat-desc">Open URL</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.back() / .forward()</div><div class="cheat-desc">Browser history</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.refresh()</div><div class="cheat-desc">Reload page</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.title / .current_url</div><div class="cheat-desc">Page info</div></div>
+    </div>
+  </div>
+
+  <div class="cheat-section">
+    <h3>Find Elements</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">find_element(By.ID, "x")</div><div class="cheat-desc">By ID (fastest)</div></div>
+      <div class="cheat-item"><div class="cheat-code">find_element(By.NAME, "x")</div><div class="cheat-desc">By name attr</div></div>
+      <div class="cheat-item"><div class="cheat-code">find_element(By.CSS_SELECTOR, ".x")</div><div class="cheat-desc">CSS selector</div></div>
+      <div class="cheat-item"><div class="cheat-code">find_element(By.XPATH, "//x")</div><div class="cheat-desc">XPath (powerful)</div></div>
+      <div class="cheat-item"><div class="cheat-code">find_elements(By.TAG, "a")</div><div class="cheat-desc">Returns list</div></div>
+      <div class="cheat-item"><div class="cheat-code">el.get_attribute("href")</div><div class="cheat-desc">Read attribute</div></div>
+    </div>
+  </div>
+
+  <div class="cheat-section">
+    <h3>Actions</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">el.click()</div><div class="cheat-desc">Click element</div></div>
+      <div class="cheat-item"><div class="cheat-code">el.send_keys("text")</div><div class="cheat-desc">Type text</div></div>
+      <div class="cheat-item"><div class="cheat-code">el.send_keys(Keys.RETURN)</div><div class="cheat-desc">Press Enter</div></div>
+      <div class="cheat-item"><div class="cheat-code">el.clear()</div><div class="cheat-desc">Clear input</div></div>
+      <div class="cheat-item"><div class="cheat-code">el.text</div><div class="cheat-desc">Get text content</div></div>
+      <div class="cheat-item"><div class="cheat-code">Select(el).select_by_visible_text()</div><div class="cheat-desc">Dropdown</div></div>
+    </div>
+  </div>
+
+  <div class="cheat-section">
+    <h3>Waits</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">WebDriverWait(driver, 10)</div><div class="cheat-desc">Create wait object</div></div>
+      <div class="cheat-item"><div class="cheat-code">EC.visibility_of_element_located()</div><div class="cheat-desc">Wait visible</div></div>
+      <div class="cheat-item"><div class="cheat-code">EC.element_to_be_clickable()</div><div class="cheat-desc">Wait clickable</div></div>
+      <div class="cheat-item"><div class="cheat-code">EC.url_contains("x")</div><div class="cheat-desc">Wait URL change</div></div>
+    </div>
+  </div>
+
+  <div class="cheat-section">
+    <h3>JavaScript & Advanced</h3>
+    <div class="cheat-grid">
+      <div class="cheat-item"><div class="cheat-code">driver.execute_script("js code")</div><div class="cheat-desc">Run JavaScript</div></div>
+      <div class="cheat-item"><div class="cheat-code">execute_script("arguments[0].click()", el)</div><div class="cheat-desc">JS click</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.save_screenshot("x.png")</div><div class="cheat-desc">Screenshot</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.switch_to.window(handle)</div><div class="cheat-desc">Switch tab</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.switch_to.frame(iframe)</div><div class="cheat-desc">Enter iframe</div></div>
+      <div class="cheat-item"><div class="cheat-code">driver.quit()</div><div class="cheat-desc">Close everything</div></div>
+    </div>
+  </div>
+
+  <div class="callout callout-ok">
+    <span class="callout-icon">🏆</span>
+    <div class="callout-body">
+      <strong>Course Complete!</strong>
+      <p>You've covered setup, locators, actions, waits, forms, scrolling, tabs, scraping to pandas, error handling, and more. Now build something real! Start with a price tracker or a data scraper using a site you care about.</p>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" onclick="prevPage()">← Previous</button>
+    <button class="nav-btn" style="opacity:0.4;cursor:default">You've finished! 🎉</button>
+  </div>
+</div>
+
+</div><!-- end main-inner -->
+</main>
+
+<div class="kb-hint">
+  <kbd>←</kbd> <kbd>→</kbd> navigate chapters
+</div>
+
+<script>
+const PAGES = ['intro','setup','browser','locators','actions','waits','forms','scroll','tabs','pandas','errors','cheatsheet'];
+let currentIdx = 0;
+const completed = new Set(JSON.parse(localStorage.getItem('sel_done') || '[]'));
+
+function saveCompleted() { localStorage.setItem('sel_done', JSON.stringify([...completed])); }
+
+function updateProgress() {
+  const pct = Math.round((completed.size / PAGES.length) * 100);
+  const offset = 88 - (88 * pct / 100);
+  document.getElementById('ringFill').style.strokeDashoffset = offset;
+  document.getElementById('pctLabel').textContent = pct + '%';
+  document.getElementById('chapLabel').textContent = completed.size + ' / ' + PAGES.length + ' chapters';
+  PAGES.forEach(p => {
+    const b = document.getElementById('badge-' + p);
+    if (b) b.classList.toggle('done', completed.has(p));
+  });
+}
+
+function showPage(id, linkEl, skipComplete) {
+  if (!skipComplete) {
+    completed.add(PAGES[currentIdx]);
+    saveCompleted();
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  if (linkEl) linkEl.classList.add('active');
+  currentIdx = PAGES.indexOf(id);
+  updateProgress();
+  window.scrollTo(0, 0);
+  return false;
+}
+
+function nextPage() {
+  completed.add(PAGES[currentIdx]);
+  saveCompleted();
+  if (currentIdx < PAGES.length - 1) {
+    const nextId = PAGES[currentIdx + 1];
+    const links = document.querySelectorAll('nav a');
+    showPage(nextId, links[currentIdx + 1], true);
+  }
+}
+
+function prevPage() {
+  if (currentIdx > 0) {
+    const prevId = PAGES[currentIdx - 1];
+    const links = document.querySelectorAll('nav a');
+    showPage(prevId, links[currentIdx - 1], true);
+  }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight') nextPage();
+  if (e.key === 'ArrowLeft') prevPage();
+});
+
+// Copy button
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// Simulated run output
+function showOutput(btn) {
+  const block = btn.closest('.code-block');
+  const out = block.querySelector('.term-output');
+  if (!out) return;
+  btn.textContent = '⟳ Running...';
+  btn.disabled = true;
+  setTimeout(() => {
+    out.classList.add('show');
+    btn.textContent = '▶ Run';
+    btn.disabled = false;
+  }, 1200);
+}
+
+// Quiz
+function checkQ(btn, correct, quizId, resultId) {
+  document.querySelectorAll(`#${quizId} .quiz-option`).forEach(b => b.disabled = true);
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  const r = document.getElementById(resultId);
+  r.className = 'quiz-result show ' + (correct ? 'pass' : 'fail');
+  r.textContent = correct
+    ? '✅ Correct! By.ID is always the best choice when available — it\'s the fastest and most unique locator.'
+    : '❌ Not quite. By.ID is best when the element has an id attribute — it\'s unique and direct.';
+}
+
+// Nav search filter
+function filterNav(q) {
+  document.querySelectorAll('nav a').forEach(a => {
+    const s = a.getAttribute('data-search') || '';
+    const text = a.textContent.toLowerCase();
+    a.style.display = (!q || text.includes(q.toLowerCase()) || s.includes(q.toLowerCase())) ? '' : 'none';
+  });
+}
+
+// AI PANEL
+let aiHistory = [];
+
+function openAI() {
+  document.getElementById('aiPanel').classList.add('open');
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('aiInput').focus();
+}
+
+function closeAI() {
+  document.getElementById('aiPanel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function sendSuggestion(btn) {
+  document.getElementById('aiInput').value = btn.textContent;
+  sendAI();
+}
+
+async function sendAI() {
+  const input = document.getElementById('aiInput');
+  const q = input.value.trim();
+  if (!q) return;
+
+  input.value = '';
+  document.getElementById('aiSend').disabled = true;
+  document.getElementById('aiSuggestions').style.display = 'none';
+
+  appendMsg('user', q);
+  aiHistory.push({ role: 'user', content: q });
+
+  const typingId = 'typing-' + Date.now();
+  appendTyping(typingId);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a Selenium Python tutor inside an interactive tutorial app. The user is learning browser automation — they know Python basics, numpy, and pandas. Be concise, friendly, and code-focused. Use short code examples in backticks or triple backticks. Keep responses under 200 words unless they ask for a full example. Never use markdown headers — just plain text and code blocks. Answer questions about Selenium, Playwright, web scraping, and browser automation.`,
+        messages: aiHistory
+      })
+    });
+    const data = await res.json();
+    removeTyping(typingId);
+    const reply = data.content?.[0]?.text || 'Sorry, something went wrong.';
+    aiHistory.push({ role: 'assistant', content: reply });
+    appendMsg('bot', formatAIReply(reply));
+  } catch (err) {
+    removeTyping(typingId);
+    appendMsg('bot', '⚠️ Connection error. Check your API key or network.');
+  }
+
+  document.getElementById('aiSend').disabled = false;
+}
+
+function formatAIReply(text) {
+  return text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+      `<pre style="background:#0d1117;padding:10px;border-radius:6px;margin:8px 0;font-family:'JetBrains Mono',monospace;font-size:12px;overflow-x:auto;color:#c3e88d">${code.trim()}</pre>`)
+    .replace(/`([^`]+)`/g, `<code style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#82aaff">$1</code>`)
+    .replace(/\n/g, '<br>');
+}
+
+function appendMsg(role, content) {
+  const msgs = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.innerHTML = content;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendTyping(id) {
+  const msgs = document.getElementById('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg bot typing';
+  div.id = id;
+  div.innerHTML = '<div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// Init
+updateProgress();
+completed.forEach(p => {
+  const b = document.getElementById('badge-' + p);
+  if (b) b.classList.add('done');
+});
+</script>
+</body>
+</html>
