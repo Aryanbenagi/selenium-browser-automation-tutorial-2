@@ -2020,24 +2020,26 @@ async function sendAI() {
   appendTyping(typingId);
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch('/api/ai-chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
         system: `You are a Selenium Python tutor inside an interactive tutorial app. The user is learning browser automation — they know Python basics, numpy, and pandas. Be concise, friendly, and code-focused. Use short code examples in backticks or triple backticks. Keep responses under 200 words unless they ask for a full example. Never use markdown headers — just plain text and code blocks. Answer questions about Selenium, Playwright, web scraping, and browser automation.`,
         messages: aiHistory
       })
     });
     const data = await res.json();
     removeTyping(typingId);
-    const reply = data.content?.[0]?.text || 'Sorry, something went wrong.';
-    aiHistory.push({ role: 'assistant', content: reply });
-    appendMsg('bot', formatAIReply(reply));
+    if (data.error) {
+      appendMsg('bot', '⚠️ ' + data.error);
+    } else {
+      const reply = data.content?.[0]?.text || 'Sorry, something went wrong.';
+      aiHistory.push({ role: 'assistant', content: reply });
+      appendMsg('bot', formatAIReply(reply));
+    }
   } catch (err) {
     removeTyping(typingId);
-    appendMsg('bot', '⚠️ Connection error. Check your API key or network.');
+    appendMsg('bot', '⚠️ Connection error. Please try again.');
   }
 
   document.getElementById('aiSend').disabled = false;
